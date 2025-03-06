@@ -1,0 +1,282 @@
+// Copyright (c) FIRST and other WPILib contributors.
+// Open Source Software; you can modify and/or share it under the terms of
+// the WPILib BSD license file in the root directory of this project.
+
+package frc.robot;
+
+import com.revrobotics.spark.SparkLowLevel;
+import com.revrobotics.spark.SparkMax;
+
+import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.wpilibj.TimedRobot;
+import frc.robot.Drivetrain;
+import edu.wpi.first.wpilibj.smartdashboard.Field2d;
+//import edu.wpi.first.wpilibj.XboxController;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import edu.wpi.first.wpilibj.Joystick;
+import edu.wpi.first.wpilibj.Timer;
+
+
+
+/**
+ * The VM is configured to automatically run this class, and to call the functions corresponding to
+ * each mode, as described in the TimedRobot documentation. If you change the name of this class or
+ * the package after creating this project, you must also update the build.gradle file in the
+ * project.
+ */
+public class Robot extends TimedRobot {
+  /**
+   * This function is run when the robot is first started up and should be used for any
+   * initialization code.
+   */
+
+  //Drivetrain definition
+  private final Drivetrain m_drive = new Drivetrain();
+
+  private final Field2d m_field = new Field2d();
+
+  
+  //joystick definitions
+  Joystick leftJoy = new Joystick(0);
+  Joystick rightJoy = new Joystick(1);
+  Joystick operator = new Joystick(2);
+
+  //motor definitions for the rest of the robot
+  SparkMax elevatorRight = new SparkMax(11, SparkLowLevel.MotorType.kBrushless);
+  SparkMax elevatorLeft = new SparkMax(10, SparkLowLevel.MotorType.kBrushless);
+  //SparkMax rightalgae = new SparkMax(12, SparkLowLevel.MotorType.kBrushless);
+  //SparkMax leftalgae = new SparkMax(13, SparkLowLevel.MotorType.kBrushless);
+  SparkMax coralarm = new SparkMax(16, SparkLowLevel.MotorType.kBrushless);
+  SparkMax coralintake = new SparkMax(15, SparkLowLevel.MotorType.kBrushless);
+  //SparkMax algaeArm = new SparkMax(14, SparkLowLevel.MotorType.kBrushless);
+  SparkMax climber = new SparkMax(20, SparkLowLevel.MotorType.kBrushless);
+  public double desiredElevatorPosition = 0.40476;
+  public double desiredCoralArmPosition = -0.07;
+
+
+  @Override
+  public void robotInit() {
+    SmartDashboard.putData("Field", m_field);
+    
+
+  }
+
+  @Override
+  public void robotPeriodic() {
+    //System.out.println(coralarm.getEncoder().getPosition());
+
+
+    m_drive.updateOdometry();
+    m_field.setRobotPose(m_drive.getPose());
+    SmartDashboard.putNumber("x pos", m_drive.getPose().getX());
+    SmartDashboard.putNumber("y pos", m_drive.getPose().getY());
+    SmartDashboard.putNumber("elevator position", elevatorLeft.getEncoder().getPosition());
+    SmartDashboard.putNumber("coralarm position", coralarm.getEncoder().getPosition());
+
+    SmartDashboard.putNumber("abs frontLeft", m_drive.getModuleAbsoluteAngles()[0]);
+    SmartDashboard.putNumber("abs frontRight", m_drive.getModuleAbsoluteAngles()[1]);
+    SmartDashboard.putNumber("abs backLeft", m_drive.getModuleAbsoluteAngles()[2]);
+    SmartDashboard.putNumber("abs backRight", m_drive.getModuleAbsoluteAngles()[3]);
+  }
+
+  //variables for movement during autonomous
+  public double forward = 0.0;
+  public double sideways = 0.0;
+  public double rotation = 0.0;
+  public Timer clock;
+
+  //for the coral intake mode
+  public double coralIntakeMode = -0.1;
+
+  @Override
+  public void autonomousInit() {
+    clock = new Timer();
+    clock.start();
+  }
+
+  @Override
+  public void autonomousPeriodic() {
+
+    //ease forward and ease stop
+    if(clock.get() < .2){
+      if(forward > -.4)
+        forward -= .02;
+    } else {
+      if(forward < 0)
+        forward += .02;
+    }
+
+    //untested code for driving during autonomous. 
+    m_drive.drive(
+      //constants.kMaxSpeed*MathUtil.applyDeadband(-m_controller.getLeftY(), 0.2),
+      constants.kMaxSpeed*MathUtil.applyDeadband(forward, 0),
+
+      //constants.kMaxSpeed*MathUtil.applyDeadband(-m_controller.getLeftX(), 0.2),
+      constants.kMaxSpeed*MathUtil.applyDeadband(sideways, 0),
+
+      //constants.kMaxRotationalSpeed*MathUtil.applyDeadband(-m_controller.getRightX(), 0.2),
+      constants.kMaxRotationalSpeed*MathUtil.applyDeadband(rotation, 0),
+
+      true,
+      getPeriod()
+    );
+
+  }
+
+  @Override
+  public void teleopInit() {
+    m_drive.navReset();
+  }
+
+  @Override
+  public void teleopPeriodic() {
+    
+    //SWERVE DRIVE CODE
+    m_drive.drive(
+      //constants.kMaxSpeed*MathUtil.applyDeadband(-m_controller.getLeftY(), 0.2),
+      constants.kMaxSpeed*MathUtil.applyDeadband(-leftJoy.getY()*.5, 0.05),
+
+      //constants.kMaxSpeed*MathUtil.applyDeadband(-m_controller.getLeftX(), 0.2),
+      constants.kMaxSpeed*MathUtil.applyDeadband(-leftJoy.getX()*.5, 0.05),
+
+      //constants.kMaxRotationalSpeed*MathUtil.applyDeadband(-m_controller.getRightX(), 0.2),
+      constants.kMaxRotationalSpeed*MathUtil.applyDeadband(-rightJoy.getX()*.5, 0.05),
+
+      true,
+      getPeriod()
+    );
+
+
+    
+
+    //MODES
+    if (operator.getRawButton(11)) {desiredElevatorPosition = 13.9; desiredCoralArmPosition = -5.49;} //trough
+    else if (operator.getRawButton(9)) {desiredElevatorPosition = 29.4; desiredCoralArmPosition = -5.49;} //low
+    else if (operator.getRawButton(3)) {desiredElevatorPosition = 12.3; desiredCoralArmPosition = -2.1;} //intake
+    else if (operator.getRawButton(7)) {desiredElevatorPosition = 59.1; desiredCoralArmPosition = -5.49;} //mid
+    else if (operator.getRawButton(8)) {desiredElevatorPosition = 84.0; desiredCoralArmPosition = -3.38;}//high
+    else if (operator.getRawButton(1)) {desiredElevatorPosition = 0.4; desiredCoralArmPosition = 0.7;}
+    //System.out.println(desiredElevatorPosition);
+
+
+    //ELEVATOR
+    double currentElevatorPosition = Math.abs(elevatorLeft.getEncoder().getPosition());
+    double elevatorSpeed = 0;
+    double elevatorDiff = currentElevatorPosition - desiredElevatorPosition;
+    
+    elevatorSpeed = elevatorDiff/10.0;//set power curve
+
+    if (elevatorSpeed < -0.7) {elevatorSpeed = -0.7;}//cap out powers
+    else if (elevatorSpeed > 0.6) {elevatorSpeed = 0.6;}//cap out powers
+
+    elevatorLeft.set(-elevatorSpeed);
+    elevatorRight.set(elevatorSpeed);
+
+    
+    //CORAL ARM
+    double currentCoralArmPosition = coralarm.getEncoder().getPosition();
+    double coralArmSpeed = 0;
+    double coralArmDiff = currentCoralArmPosition - desiredCoralArmPosition;
+    
+    coralArmSpeed = -coralArmDiff/7.0;//set power curve
+
+    if (coralArmSpeed > .23) {coralArmSpeed = 0.23;}//cap out powers
+    else if (coralArmSpeed < -0.1) {coralArmSpeed = -0.1;}//cap out powers
+    coralarm.set(coralArmSpeed);
+
+
+
+
+    /* 
+    if (Math.abs(elevatorRight.getEncoder().getPosition()) > 93.5) {
+      elevatorLeft.set(0);
+      elevatorRight.set(0);
+    }
+    else{
+      if (operator.getY()>0)
+      {
+        elevatorLeft.set(operator.getY()*.4);
+        elevatorRight.set(-operator.getY()*.4);
+      }
+      else {
+        elevatorLeft.set(operator.getY()*.3);
+        elevatorRight.set(-operator.getY()*.3);
+      }
+    }*/
+    //System.out.println("---" + elevatorLeft.getEncoder().getPosition());
+
+    
+    //CORAL INTAKE
+    //0.0 = idle, -0.1=suck
+
+    if (leftJoy.getTrigger()) {//in
+      coralintake.set(-0.4);
+      coralIntakeMode = -0.1;
+    } else if (rightJoy.getTrigger()) {//out
+      coralintake.set(0.4);
+      coralIntakeMode = 0;
+    } else { 
+      coralintake.set(coralIntakeMode);
+    }
+
+
+    //CORAL ARM
+
+    /* 
+    //ALGAE INTAKE
+    if (operator.getRawButton(5)) {
+      rightalgae.set(.5);
+      leftalgae.set(-.5);
+    } else if (operator.getRawButton(3)) {
+      rightalgae.set(-.5);
+      leftalgae.set(.5);
+    } else {
+      rightalgae.set(0);
+      leftalgae.set(0);
+    }*/
+
+    /*
+
+    //ALGAE ARM    negative goes up
+    if (algaeArm.getEncoder().getPosition() <= -2.833331823348999){//if at the top
+      algaeArm.set(-.05);
+      
+    }
+    else{
+      if (leftJoy.getTrigger()) {
+        algaeArm.set(.1);
+      } else if (rightJoy.getTrigger()) {
+        algaeArm.set(-.5);
+      } else {
+        algaeArm.set(0);
+      }
+    }
+  */
+  
+    //CLIMBER
+    if(operator.getRawAxis(3) < -0.9) {
+    climber.set(operator.getY()*0.6);
+    }
+    else {climber.set(0);}
+    
+
+  }
+
+  @Override
+  public void disabledInit() {}
+
+  @Override
+  public void disabledPeriodic() {}
+
+  @Override
+  public void testInit() {}
+
+  @Override
+  public void testPeriodic() {}
+
+  @Override
+  public void simulationInit() {}
+
+  @Override
+  public void simulationPeriodic() {}
+}
