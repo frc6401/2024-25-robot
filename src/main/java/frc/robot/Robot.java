@@ -56,9 +56,6 @@ public class Robot extends TimedRobot {
 
   @Override
   public void robotInit() {
-    SmartDashboard.putData("Field", m_field);
-    
-
   }
 
   @Override
@@ -77,6 +74,7 @@ public class Robot extends TimedRobot {
     SmartDashboard.putNumber("abs frontRight", m_drive.getModuleAbsoluteAngles()[1]);
     SmartDashboard.putNumber("abs backLeft", m_drive.getModuleAbsoluteAngles()[2]);
     SmartDashboard.putNumber("abs backRight", m_drive.getModuleAbsoluteAngles()[3]);
+    SmartDashboard.putData("Field", m_field);
   }
 
   //variables for movement during autonomous

@@ -69,8 +69,8 @@ public class Drivetrain {
                         : new ChassisSpeeds(xSpeed, ySpeed, rot),
                     periodSeconds));
         SwerveDriveKinematics.desaturateWheelSpeeds(swerveModuleStates, constants.kMaxSpeed);
-        /*SmartDashboard.putNumber("xSpeed", xSpeed);
-        SmartDashboard.putNumber("ySpeed", ySpeed);
+        SmartDashboard.putNumber("RobotSpeed", xSpeed);
+        /*SmartDashboard.putNumber("ySpeed", ySpeed);
         SmartDashboard.putNumber("rotSpeed", rot);*/
         m_frontLeft.setDesiredState(swerveModuleStates[0]);
         m_frontRight.setDesiredState(swerveModuleStates[1]);
@@ -92,6 +92,7 @@ public class Drivetrain {
                 m_backLeft.getPosition(),
                 m_backRight.getPosition()
             });
+        SmartDashboard.putNumber("GyroAngle", getNavYaw());
     }
 
     public SwerveModulePosition[] getModulePositions() {
