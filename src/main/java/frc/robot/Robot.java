@@ -6,7 +6,12 @@ package frc.robot;
 
 import com.revrobotics.spark.SparkLowLevel;
 import com.revrobotics.spark.SparkMax;
-
+import edu.wpi.first.math.trajectory.Trajectory;
+import edu.wpi.first.math.trajectory.TrajectoryConfig;
+import edu.wpi.first.math.trajectory.TrajectoryGenerator;
+import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.wpilibj.TimedRobot;
 //import frc.robot.Drivetrain;
@@ -15,6 +20,8 @@ import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj.Joystick;
 import edu.wpi.first.wpilibj.Timer;
+import edu.wpi.first.math.util.Units;
+import java.util.List;
 
 
 
@@ -35,6 +42,21 @@ public class Robot extends TimedRobot {
 
   private final Field2d m_field = new Field2d();
 
+  private final TrajectoryConfig config = new TrajectoryConfig(
+    Units.feetToMeters(3.0), // Max velocity in meters/sec
+    Units.feetToMeters(3.0)  // Max acceleration in meters/sec^2
+);
+
+  private final Trajectory m_trajectory =
+      TrajectoryGenerator.generateTrajectory(
+          new Pose2d(0, 0, new Rotation2d(0)),
+          List.of(
+              new Translation2d(Units.feetToMeters(1), Units.feetToMeters(1)),
+              new Translation2d(Units.feetToMeters(2), Units.feetToMeters(-1))
+          ),
+          new Pose2d(Units.feetToMeters(3), 0, new Rotation2d(0)),
+          config
+      );
   
   //joystick definitions
   Joystick leftJoy = new Joystick(0);
@@ -90,6 +112,7 @@ public class Robot extends TimedRobot {
   public void autonomousInit() {
     clock = new Timer();
     clock.start();
+    m_field.getObject("trajectory").setTrajectory(m_trajectory);
   }
 
   @Override
