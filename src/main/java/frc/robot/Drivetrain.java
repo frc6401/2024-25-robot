@@ -69,7 +69,7 @@ public class Drivetrain {
                         : new ChassisSpeeds(xSpeed, ySpeed, rot),
                     periodSeconds));
         SwerveDriveKinematics.desaturateWheelSpeeds(swerveModuleStates, constants.kMaxSpeed);
-        SmartDashboard.putNumber("RobotSpeed", xSpeed);
+        SmartDashboard.putNumber("RobotSpeed", Math.abs(xSpeed));
         /*SmartDashboard.putNumber("ySpeed", ySpeed);
         SmartDashboard.putNumber("rotSpeed", rot);*/
         m_frontLeft.setDesiredState(swerveModuleStates[0]);

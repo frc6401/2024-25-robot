@@ -234,7 +234,7 @@ public class Robot extends TimedRobot {
       coralintake.set(-0.4);
       coralIntakeMode = -0.1;
     } else if (rightJoy.getTrigger()) {//out
-      coralintake.set(0.4);
+      coralintake.set(0.7);
       coralIntakeMode = 0;
     } else { 
       coralintake.set(coralIntakeMode);
