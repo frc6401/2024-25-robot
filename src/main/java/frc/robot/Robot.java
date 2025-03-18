@@ -80,6 +80,7 @@ public class Robot extends TimedRobot {
   //SparkMax algaeArm = new SparkMax(14, SparkLowLevel.MotorType.kBrushless);
   SparkMax climberRight = new SparkMax(20, SparkLowLevel.MotorType.kBrushless);
   SparkMax climberLeft = new SparkMax(21, SparkLowLevel.MotorType.kBrushless);
+  public double climberInit = climberLeft.getEncoder().getPosition();
   public double desiredElevatorPosition = 0.40476;
   public double desiredCoralArmPosition = -0.07;
 
@@ -238,7 +239,7 @@ public class Robot extends TimedRobot {
     
     //CORAL INTAKE
     //0.0 = idle, -0.1=suck
-    /* 
+    
     if (leftJoy.getTrigger()) {//in
       coralintake.set(-0.4);
       coralIntakeMode = -0.1;
@@ -247,7 +248,7 @@ public class Robot extends TimedRobot {
       coralIntakeMode = 0;
     } else { 
       coralintake.set(coralIntakeMode);
-    }*/
+    }
 
 
     //CORAL ARM
@@ -283,13 +284,8 @@ public class Robot extends TimedRobot {
     }
   */
   
-    //CLIMBER
-    if(climberLeft.getEncoder().getPosition() > 5 || climberLeft.getEncoder().getPosition() < -37.79){
-        climberRight.set(0);
-        climberLeft.set(0);
-    }
-    else{
-    if(operator.getRawAxis(3) < -0.9) {
+    //CLIMBER for positional testing only.
+    /*if(operator.getRawAxis(3) < -0.9) {
       climberRight.set(operator.getY()*0.6);
       climberLeft.set(-operator.getY()*0.6);
     }
@@ -297,19 +293,17 @@ public class Robot extends TimedRobot {
       climberRight.set(0);
       climberLeft.set(0);
     }
-  }
+  }*/
 
-
-  double desiredClimberPosition = 3.93;
+  double desiredClimberPosition = climberInit;
   if(operator.getRawAxis(3) < -0.9) {
-    desiredClimberPosition = -37.79;
+    desiredClimberPosition = (climberInit - 40);
   }
   else {
-    desiredClimberPosition = 3.93;
+    desiredClimberPosition = climberInit;
   }
 
-
-
+  
   double currentClimberPosition = climberLeft.getEncoder().getPosition();
   double climberSpeed = 0;
   double climberArmDiff = currentClimberPosition - desiredClimberPosition;
@@ -320,8 +314,8 @@ public class Robot extends TimedRobot {
   else if (climberSpeed < -0.24) {climberSpeed = -0.24;}
   climberLeft.set(climberSpeed);
   climberRight.set(-climberSpeed);
-  }
-
+  } 
+  
   @Override
   public void disabledInit() {}
 
