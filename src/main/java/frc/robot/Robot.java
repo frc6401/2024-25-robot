@@ -21,7 +21,14 @@ import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj.Joystick;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.math.util.Units;
+import edu.wpi.first.util.PixelFormat;
+
 import java.util.List;
+import edu.wpi.first.cameraserver.CameraServer;
+import edu.wpi.first.cscore.CvSink;
+import edu.wpi.first.cscore.CvSource;
+import edu.wpi.first.cscore.MjpegServer;
+import edu.wpi.first.cscore.UsbCamera;
 
 
 
@@ -71,7 +78,8 @@ public class Robot extends TimedRobot {
   SparkMax coralarm = new SparkMax(16, SparkLowLevel.MotorType.kBrushless);
   SparkMax coralintake = new SparkMax(15, SparkLowLevel.MotorType.kBrushless);
   //SparkMax algaeArm = new SparkMax(14, SparkLowLevel.MotorType.kBrushless);
-  SparkMax climber = new SparkMax(20, SparkLowLevel.MotorType.kBrushless);
+  SparkMax climberRight = new SparkMax(20, SparkLowLevel.MotorType.kBrushless);
+  SparkMax climberLeft = new SparkMax(21, SparkLowLevel.MotorType.kBrushless);
   public double desiredElevatorPosition = 0.40476;
   public double desiredCoralArmPosition = -0.07;
 
@@ -96,7 +104,8 @@ public class Robot extends TimedRobot {
     SmartDashboard.putNumber("abs frontRight", m_drive.getModuleAbsoluteAngles()[1]);
     SmartDashboard.putNumber("abs backLeft", m_drive.getModuleAbsoluteAngles()[2]);
     SmartDashboard.putNumber("abs backRight", m_drive.getModuleAbsoluteAngles()[3]);
-    SmartDashboard.putData("Field", m_field);
+    SmartDashboard.putData("Field", m_field); 
+    SmartDashboard.putNumber("climber pos", climberLeft.getEncoder().getPosition());
   }
 
   //variables for movement during autonomous
@@ -229,7 +238,7 @@ public class Robot extends TimedRobot {
     
     //CORAL INTAKE
     //0.0 = idle, -0.1=suck
-
+    /* 
     if (leftJoy.getTrigger()) {//in
       coralintake.set(-0.4);
       coralIntakeMode = -0.1;
@@ -238,7 +247,7 @@ public class Robot extends TimedRobot {
       coralIntakeMode = 0;
     } else { 
       coralintake.set(coralIntakeMode);
-    }
+    }*/
 
 
     //CORAL ARM
@@ -275,12 +284,42 @@ public class Robot extends TimedRobot {
   */
   
     //CLIMBER
-    if(operator.getRawAxis(3) < -0.9) {
-    climber.set(operator.getY()*0.6);
+    if(climberLeft.getEncoder().getPosition() > 5 || climberLeft.getEncoder().getPosition() < -37.79){
+        climberRight.set(0);
+        climberLeft.set(0);
     }
-    else {climber.set(0);}
-    
+    else{
+    if(operator.getRawAxis(3) < -0.9) {
+      climberRight.set(operator.getY()*0.6);
+      climberLeft.set(-operator.getY()*0.6);
+    }
+    else {
+      climberRight.set(0);
+      climberLeft.set(0);
+    }
+  }
 
+
+  double desiredClimberPosition = 3.93;
+  if(operator.getRawAxis(3) < -0.9) {
+    desiredClimberPosition = -37.79;
+  }
+  else {
+    desiredClimberPosition = 3.93;
+  }
+
+
+
+  double currentClimberPosition = climberLeft.getEncoder().getPosition();
+  double climberSpeed = 0;
+  double climberArmDiff = currentClimberPosition - desiredClimberPosition;
+
+  climberSpeed = -climberArmDiff/7.0;
+
+  if (climberSpeed > .24) {climberSpeed = 0.24;}
+  else if (climberSpeed < -0.24) {climberSpeed = -0.24;}
+  climberLeft.set(climberSpeed);
+  climberRight.set(-climberSpeed);
   }
 
   @Override
