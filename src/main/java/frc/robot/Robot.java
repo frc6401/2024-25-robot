@@ -21,6 +21,8 @@ import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj.Joystick;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.math.util.Units;
+import edu.wpi.first.networktables.NetworkTableEntry;
+import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.util.PixelFormat;
 
 import java.util.List;
@@ -87,6 +89,9 @@ public class Robot extends TimedRobot {
 
   @Override
   public void robotInit() {
+    UsbCamera camera1 = CameraServer.startAutomaticCapture(0);
+    UsbCamera camera2 = CameraServer.startAutomaticCapture(1);
+    NetworkTableEntry cameraSelection = NetworkTableInstance.getDefault().getTable("").getEntry("CameraSelection");
   }
 
   @Override
@@ -244,7 +249,7 @@ public class Robot extends TimedRobot {
       coralintake.set(-0.4);
       coralIntakeMode = -0.1;
     } else if (rightJoy.getTrigger()) {//out
-      coralintake.set(0.7);
+      coralintake.set(0.3);
       coralIntakeMode = 0;
     } else { 
       coralintake.set(coralIntakeMode);
@@ -303,7 +308,7 @@ public class Robot extends TimedRobot {
     desiredClimberPosition = climberInit;
   }
 
-  
+
   double currentClimberPosition = climberLeft.getEncoder().getPosition();
   double climberSpeed = 0;
   double climberArmDiff = currentClimberPosition - desiredClimberPosition;
