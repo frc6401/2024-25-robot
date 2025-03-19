@@ -123,7 +123,9 @@ public class Drivetrain {
         return m_odometry.getPoseMeters();
     }
 
+        
     public double[] getModuleAngles() {
+        System.out.println(m_backRight.getAngle());
         return new double[] {
             m_frontLeft.getAngle(),
             m_frontRight.getAngle(),

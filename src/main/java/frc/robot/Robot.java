@@ -98,7 +98,6 @@ public class Robot extends TimedRobot {
   public void robotPeriodic() {
     //System.out.println(coralarm.getEncoder().getPosition());
 
-
     m_drive.updateOdometry();
     m_field.setRobotPose(m_drive.getPose());
     SmartDashboard.putNumber("x pos", m_drive.getPose().getX());
