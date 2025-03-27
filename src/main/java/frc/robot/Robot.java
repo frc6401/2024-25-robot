@@ -119,9 +119,10 @@ public class Robot extends TimedRobot {
   public double rotation = 0.0;
   public Timer clock;
   public int modeNum = -1;
+  public double elevatorOffSet = 0;
   //for the coral intake mode
   public double coralIntakeMode = -0.1;
-
+  
   private AHRS navx = new AHRS(AHRS.NavXComType.kMXP_SPI);
 
   //MODE
@@ -230,11 +231,22 @@ public class Robot extends TimedRobot {
     }
 
 
-    if (mode.equals("L1")) {desiredElevatorPosition = +0.33333; desiredCoralArmPosition = -13.47621822 + modeOffsets[1];;} //trough
-    else if (mode.equals("L2")) {desiredElevatorPosition = +23.2141; desiredCoralArmPosition = -16.02379 + modeOffsets[2];;} //low
-    else if (mode.equals("L3")) {desiredElevatorPosition = +53.857; desiredCoralArmPosition = -16.38093376 + modeOffsets[3];;} //mid
-    else if (mode.equals("L4")) {desiredElevatorPosition = +84.103219604; desiredCoralArmPosition = -10.95191 + modeOffsets[4];;}//high
-    else if (mode.equals("intake")) {desiredElevatorPosition = +10.42862; desiredCoralArmPosition = -3.957139 + modeOffsets[0];;} //intake
+    if(leftJoy.getRawButton(3)) {
+      elevatorOffSet -= 0.1;
+    }  
+    if(leftJoy.getRawButton(4)) {
+      elevatorOffSet += 0.1;
+    } 
+    if(leftJoy.getRawButton(2)) {
+      elevatorOffSet = 0;
+    }
+
+
+    if (mode.equals("L1")) {desiredElevatorPosition = elevatorOffSet+0.33333; desiredCoralArmPosition = -13.47621822 + modeOffsets[1];;} //trough
+    else if (mode.equals("L2")) {desiredElevatorPosition = elevatorOffSet+23.2141; desiredCoralArmPosition = -13.738119125366211 + modeOffsets[2];;} //low
+    else if (mode.equals("L3")) {desiredElevatorPosition = elevatorOffSet+53.857; desiredCoralArmPosition = -16.38093376 + modeOffsets[3];;} //mid
+    else if (mode.equals("L4")) {desiredElevatorPosition = elevatorOffSet+89.26568603515625; desiredCoralArmPosition = -11.690532684326172 + modeOffsets[4];;}//high    OLD: 84.103, -10.952
+    else if (mode.equals("intake")) {desiredElevatorPosition = elevatorOffSet+10.42862; desiredCoralArmPosition = -3.957139 + modeOffsets[0];;} //intake
     else if (mode.equals("reset")) {desiredElevatorPosition = +0.1; desiredCoralArmPosition = -0.1;}//reset
     //System.out.println(desiredElevatorPosition);
 
