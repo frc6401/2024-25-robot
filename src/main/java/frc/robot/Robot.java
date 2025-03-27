@@ -121,11 +121,7 @@ public class Robot extends TimedRobot {
   //for the coral intake mode
   public double coralIntakeMode = -0.1;
 
-  //for lining up with reef
-  public double tweakX = 0.0;
-  public double tweakY = 0.0;
-  public double tweakRx = 0.0;
-  public double tweakRy = 0.0;
+  double coralArmOffset = 0;
 
   private AHRS navx = new AHRS(AHRS.NavXComType.kMXP_SPI);
 
@@ -165,8 +161,8 @@ public class Robot extends TimedRobot {
       
       coralArmSpeed = -coralArmDiff/7.0;//set power curve
   
-      if (coralArmSpeed > .23) {coralArmSpeed = 0.23;}//cap out powers
-      else if (coralArmSpeed < -0.1) {coralArmSpeed = -0.1;}//cap out powers
+      if (coralArmSpeed > .4) {coralArmSpeed = 0.4;}//cap out powers
+      else if (coralArmSpeed < -0.4) {coralArmSpeed = -0.4;}//cap out powers
       coralarm.set(coralArmSpeed);
 
 
@@ -194,6 +190,7 @@ public class Robot extends TimedRobot {
   @Override
   public void teleopInit() {
     m_drive.navReset();
+    coralArmOffset = 0;
   }
 
   @Override
@@ -223,11 +220,23 @@ public class Robot extends TimedRobot {
     else if (operator.getRawButton(8)) {mode = "L4";}
     else if (operator.getRawButton(1)) {mode = "reset";}
 
-    if (mode.equals("L1")) {desiredElevatorPosition = +0.33333; desiredCoralArmPosition = -13.47621822;} //trough
-    else if (mode.equals("L2")) {desiredElevatorPosition = +23.2141; desiredCoralArmPosition = -16.02379;} //low
-    else if (mode.equals("L3")) {desiredElevatorPosition = +53.857; desiredCoralArmPosition = -16.38093376;} //mid
-    else if (mode.equals("L4")) {desiredElevatorPosition = +83.503219604; desiredCoralArmPosition = -11.1191;}//high
-    else if (mode.equals("intake")) {desiredElevatorPosition = +10.42862; desiredCoralArmPosition = -3.857139;} //intake
+
+    if(rightJoy.getRawButton(3)) {
+      coralArmOffset -= 0.1;
+    }  
+    if(rightJoy.getRawButton(4)) {
+      coralArmOffset += 0.1;
+    } 
+    if(rightJoy.getRawButton(2)) {
+      coralArmOffset = 0;
+    }
+
+
+    if (mode.equals("L1")) {desiredElevatorPosition = +0.33333; desiredCoralArmPosition = -13.47621822 + coralArmOffset;} //trough
+    else if (mode.equals("L2")) {desiredElevatorPosition = +23.2141; desiredCoralArmPosition = -16.02379 + coralArmOffset;} //low
+    else if (mode.equals("L3")) {desiredElevatorPosition = +53.857; desiredCoralArmPosition = -16.38093376 + coralArmOffset;} //mid
+    else if (mode.equals("L4")) {desiredElevatorPosition = +84.103219604; desiredCoralArmPosition = -10.95191 + coralArmOffset;}//high
+    else if (mode.equals("intake")) {desiredElevatorPosition = +10.42862; desiredCoralArmPosition = -3.957139 + coralArmOffset;} //intake
     else if (mode.equals("reset")) {desiredElevatorPosition = +0.1; desiredCoralArmPosition = -0.1;}//reset
     //System.out.println(desiredElevatorPosition);
 
@@ -244,7 +253,6 @@ public class Robot extends TimedRobot {
 
     elevatorLeft.set(-elevatorSpeed);
     elevatorRight.set(elevatorSpeed);
-
     
     //CORAL ARM
     double currentCoralArmPosition = coralarm.getEncoder().getPosition();
@@ -341,7 +349,6 @@ public class Robot extends TimedRobot {
   else {
     desiredClimberPosition = climberInit;
   }
-
 
   double currentClimberPosition = climberLeft.getEncoder().getPosition();
   double climberSpeed = 0;
