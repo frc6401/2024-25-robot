@@ -85,6 +85,7 @@ public class Robot extends TimedRobot {
   public double coralArmInit = coralarm.getEncoder().getPosition();
   public double desiredElevatorPosition = 0.40476;
   public double desiredCoralArmPosition = -0.07;
+  private double[] modeOffsets = new double[5];
 
 
   @Override
@@ -117,11 +118,9 @@ public class Robot extends TimedRobot {
   public double sideways = 0.0;
   public double rotation = 0.0;
   public Timer clock;
-
+  public int modeNum = -1;
   //for the coral intake mode
   public double coralIntakeMode = -0.1;
-
-  double coralArmOffset = 0;
 
   private AHRS navx = new AHRS(AHRS.NavXComType.kMXP_SPI);
 
@@ -190,7 +189,6 @@ public class Robot extends TimedRobot {
   @Override
   public void teleopInit() {
     m_drive.navReset();
-    coralArmOffset = 0;
   }
 
   @Override
@@ -213,30 +211,30 @@ public class Robot extends TimedRobot {
 
 
     //MODES
-    if (operator.getRawButton(11)) {mode = "L1";}
-    else if (operator.getRawButton(9)) {mode = "L2";}
-    else if (operator.getRawButton(3)) {mode = "intake";}
-    else if (operator.getRawButton(7)) {mode = "L3";}
-    else if (operator.getRawButton(8)) {mode = "L4";}
-    else if (operator.getRawButton(1)) {mode = "reset";}
+    if (operator.getRawButton(11)) {mode = "L1"; modeNum = 1;}
+    else if (operator.getRawButton(9)) {mode = "L2"; modeNum = 2;}
+    else if (operator.getRawButton(3)) {mode = "intake"; modeNum = 0;}
+    else if (operator.getRawButton(7)) {mode = "L3"; modeNum = 3;}
+    else if (operator.getRawButton(8)) {mode = "L4"; modeNum = 4;}
+    else if (operator.getRawButton(1)) {mode = "reset"; modeNum = -1;}
 
 
     if(rightJoy.getRawButton(3)) {
-      coralArmOffset -= 0.1;
+      modeOffsets[modeNum] -= 0.1;
     }  
     if(rightJoy.getRawButton(4)) {
-      coralArmOffset += 0.1;
+      modeOffsets[modeNum] += 0.1;
     } 
     if(rightJoy.getRawButton(2)) {
-      coralArmOffset = 0;
+      modeOffsets[modeNum] = 0;
     }
 
 
-    if (mode.equals("L1")) {desiredElevatorPosition = +0.33333; desiredCoralArmPosition = -13.47621822 + coralArmOffset;} //trough
-    else if (mode.equals("L2")) {desiredElevatorPosition = +23.2141; desiredCoralArmPosition = -16.02379 + coralArmOffset;} //low
-    else if (mode.equals("L3")) {desiredElevatorPosition = +53.857; desiredCoralArmPosition = -16.38093376 + coralArmOffset;} //mid
-    else if (mode.equals("L4")) {desiredElevatorPosition = +84.103219604; desiredCoralArmPosition = -10.95191 + coralArmOffset;}//high
-    else if (mode.equals("intake")) {desiredElevatorPosition = +10.42862; desiredCoralArmPosition = -3.957139 + coralArmOffset;} //intake
+    if (mode.equals("L1")) {desiredElevatorPosition = +0.33333; desiredCoralArmPosition = -13.47621822 + modeOffsets[1];;} //trough
+    else if (mode.equals("L2")) {desiredElevatorPosition = +23.2141; desiredCoralArmPosition = -16.02379 + modeOffsets[2];;} //low
+    else if (mode.equals("L3")) {desiredElevatorPosition = +53.857; desiredCoralArmPosition = -16.38093376 + modeOffsets[3];;} //mid
+    else if (mode.equals("L4")) {desiredElevatorPosition = +84.103219604; desiredCoralArmPosition = -10.95191 + modeOffsets[4];;}//high
+    else if (mode.equals("intake")) {desiredElevatorPosition = +10.42862; desiredCoralArmPosition = -3.957139 + modeOffsets[0];;} //intake
     else if (mode.equals("reset")) {desiredElevatorPosition = +0.1; desiredCoralArmPosition = -0.1;}//reset
     //System.out.println(desiredElevatorPosition);
 
