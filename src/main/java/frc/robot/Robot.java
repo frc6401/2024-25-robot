@@ -4,35 +4,31 @@
 
 package frc.robot;
 
+import java.util.List;
+
 import com.revrobotics.spark.SparkLowLevel;
 import com.revrobotics.spark.SparkMax;
 import com.studica.frc.AHRS;
 
-import edu.wpi.first.math.trajectory.Trajectory;
-import edu.wpi.first.math.trajectory.TrajectoryConfig;
-import edu.wpi.first.math.trajectory.TrajectoryGenerator;
+import edu.wpi.first.cameraserver.CameraServer;
+import edu.wpi.first.cscore.UsbCamera;
+import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.math.trajectory.Trajectory;
+import edu.wpi.first.math.trajectory.TrajectoryConfig;
+import edu.wpi.first.math.trajectory.TrajectoryGenerator;
+import edu.wpi.first.math.util.Units;
+import edu.wpi.first.networktables.NetworkTableEntry;
+import edu.wpi.first.networktables.NetworkTableInstance;
+import edu.wpi.first.wpilibj.Joystick;
 import edu.wpi.first.wpilibj.TimedRobot;
+import edu.wpi.first.wpilibj.Timer;
 //import frc.robot.Drivetrain;
 import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 //import edu.wpi.first.wpilibj.XboxController;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj.Joystick;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.networktables.NetworkTableEntry;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.util.PixelFormat;
-
-import java.util.List;
-import edu.wpi.first.cameraserver.CameraServer;
-import edu.wpi.first.cscore.CvSink;
-import edu.wpi.first.cscore.CvSource;
-import edu.wpi.first.cscore.MjpegServer;
-import edu.wpi.first.cscore.UsbCamera;
 
 
 
@@ -148,12 +144,34 @@ public class Robot extends TimedRobot {
   public void autonomousPeriodic() {
 
     //ease forward and ease stop
-    if(clock.get() < .2){
-      if(forward > -.4)
-        forward -= .02;
+    if(clock.get() < 6){
+      double desiredElevatorPosition = 53.857;
+      double currentElevatorPosition = Math.abs(elevatorLeft.getEncoder().getPosition());
+      double elevatorSpeed = 0;
+      double elevatorDiff = currentElevatorPosition - desiredElevatorPosition;
+      
+      elevatorSpeed = elevatorDiff/10.0;//set power curve
+
+      if (elevatorSpeed < -0.7) {elevatorSpeed = -0.7;}//cap out powers
+      else if (elevatorSpeed > 0.6) {elevatorSpeed = 0.6;}//cap out powers
+
+      elevatorLeft.set(-elevatorSpeed);
+      elevatorRight.set(elevatorSpeed);
+
+      desiredCoralArmPosition = -16.38093376;
+      double currentCoralArmPosition = coralarm.getEncoder().getPosition();
+      double coralArmSpeed = 0;
+      double coralArmDiff = currentCoralArmPosition - desiredCoralArmPosition;
+      
+      coralArmSpeed = -coralArmDiff/7.0;//set power curve
+  
+      if (coralArmSpeed > .23) {coralArmSpeed = 0.23;}//cap out powers
+      else if (coralArmSpeed < -0.1) {coralArmSpeed = -0.1;}//cap out powers
+      coralarm.set(coralArmSpeed);
+
+
     } else {
-      if(forward < 0)
-        forward += .02;
+      coralintake.set(0.3);
     }
 
     //untested code for driving during autonomous. 
@@ -184,10 +202,10 @@ public class Robot extends TimedRobot {
     //SWERVE DRIVE CODE
     m_drive.drive(
       //constants.kMaxSpeed*MathUtil.applyDeadband(-m_controller.getLeftY(), 0.2),
-      constants.kMaxSpeed*MathUtil.applyDeadband(leftJoy.getY()*.5 + tweakY, 0.05),
+      constants.kMaxSpeed*MathUtil.applyDeadband(leftJoy.getY()*.5, 0.05),
 
       //constants.kMaxSpeed*MathUtil.applyDeadband(-m_controller.getLeftX(), 0.2),
-      constants.kMaxSpeed*MathUtil.applyDeadband(leftJoy.getX()*.5 + tweakX, 0.05),
+      constants.kMaxSpeed*MathUtil.applyDeadband(leftJoy.getX()*.5, 0.05),
 
       //constants.kMaxRotationalSpeed*MathUtil.applyDeadband(-m_controller.getRightX(), 0.2),
       constants.kMaxRotationalSpeed*MathUtil.applyDeadband(-rightJoy.getX()*.5, 0.05),
@@ -205,12 +223,12 @@ public class Robot extends TimedRobot {
     else if (operator.getRawButton(8)) {mode = "L4";}
     else if (operator.getRawButton(1)) {mode = "reset";}
 
-    if (mode.equals("L1")) {desiredElevatorPosition = +13.9; desiredCoralArmPosition = -5.0;} //trough -5.49
-    else if (mode.equals("L2")) {desiredElevatorPosition = +29.4; desiredCoralArmPosition = -5.0;} //low -5.49
-    else if (mode.equals("intake")) {desiredElevatorPosition = +10.28; desiredCoralArmPosition = -2.07;} //intake -2.07
-    else if (mode.equals("L3")) {desiredElevatorPosition = +59.1; desiredCoralArmPosition = -5.0;} //mid -5.49
-    else if (mode.equals("L4")) {desiredElevatorPosition = +85.217674; desiredCoralArmPosition = -3.5;}//high -4?
-    else if (mode.equals("reset")) {desiredElevatorPosition = +0.4; desiredCoralArmPosition = +0.7;}//reset .7
+    if (mode.equals("L1")) {desiredElevatorPosition = +0.33333; desiredCoralArmPosition = -13.47621822;} //trough
+    else if (mode.equals("L2")) {desiredElevatorPosition = +23.2141; desiredCoralArmPosition = -16.02379;} //low
+    else if (mode.equals("L3")) {desiredElevatorPosition = +53.857; desiredCoralArmPosition = -16.38093376;} //mid
+    else if (mode.equals("L4")) {desiredElevatorPosition = +83.503219604; desiredCoralArmPosition = -11.1191;}//high
+    else if (mode.equals("intake")) {desiredElevatorPosition = +10.42862; desiredCoralArmPosition = -3.857139;} //intake
+    else if (mode.equals("reset")) {desiredElevatorPosition = +0.1; desiredCoralArmPosition = -0.1;}//reset
     //System.out.println(desiredElevatorPosition);
 
 
@@ -274,67 +292,6 @@ public class Robot extends TimedRobot {
       coralintake.set(coralIntakeMode);
     }
 
-
-    //LIMELIGHT
-    // Basic targeting data
-    double tx = LimelightHelpers.getTX("");  // Horizontal offset from crosshair to target in degrees
-    //double ty = LimelightHelpers.getTY("");  // Vertical offset from crosshair to target in degrees
-    double ta = LimelightHelpers.getTA("");  // Target area (0% to 100% of image)
-    boolean tv = LimelightHelpers.getTV("");  //has a target?
-    double dta = 0.0;
-    double dtx = 0.0;
-
-    SmartDashboard.putNumber("navx angle", navx.getYaw());
-
-    if(leftJoy.getRawButton(2)){alignMode = 1;}
-    if(rightJoy.getRawButton(2)){alignMode = 2;}
-    //alignmode 3
-    if(Math.abs(leftJoy.getX()) > .06 ||
-       Math.abs(leftJoy.getY()) > .06 ||
-       Math.abs(rightJoy.getX()) > .06||
-       !tv
-       ){alignMode = 0;}
-
-    //move
-    if(alignMode == 1){dtx = 16.5;}
-    else if(alignMode == 2){dtx = -21.8;}
-    if(mode.equals("L4")){dta = 12.35;} else {dta = 9.95;}
-
-
-    if(alignMode == 1 || alignMode == 2) {
-      //tweakRx = (dtx - tx)/20;
-      //tweakRy = (dta - ta)/10;
-      
-      tweakRx = 0.2; tweakRy = 0.2;
-
-      if (tweakRx > 0.1) {tweakRx = 0.1;}
-      if (tweakRx < 0.1) {tweakRx = -0.1;}
-      if (tweakRy > 0.1) {tweakRy = 0.1;}
-      if (tweakRy > 0.1) {tweakRy = -0.1;}
-
-      tweakX = (tweakRx * Math.cos(-navx.getYaw()) - tweakRy * Math.sin(-navx.getYaw()));
-      tweakY = (tweakRx * Math.sin(-navx.getYaw()) + tweakRy * Math.cos(-navx.getYaw()));
-
-      /*if (tweakX > 0.1) {tweakX = 0.1;}
-      if (tweakX < 0.1) {tweakX = -0.1;}
-      if (tweakY > 0.1) {tweakY = 0.1;}
-      if (tweakY > 0.1) {tweakY = -0.1;}*/
-
-      SmartDashboard.putNumber("ta", ta);
-      SmartDashboard.putNumber("dta", dta);
-      SmartDashboard.putNumber("dtx", dtx);
-      SmartDashboard.putNumber("alignMode", alignMode);
-      SmartDashboard.putNumber("tweakX", tweakX);
-      SmartDashboard.putNumber("tweakY", tweakY);
-
-    }
-
-    else if(alignMode == 0){
-      tweakRx=0; tweakRy=0; tweakX=0; tweakY=0;
-    }
-
-
-
     /* 
     //ALGAE INTAKE
     if (operator.getRawButton(5)) {
@@ -377,7 +334,7 @@ public class Robot extends TimedRobot {
     }
   }*/
 
-  double desiredClimberPosition = climberInit;
+  double desiredClimberPosition = 0;
   if(operator.getRawAxis(3) < -0.9) {
     desiredClimberPosition = (climberInit - 40);
   }
