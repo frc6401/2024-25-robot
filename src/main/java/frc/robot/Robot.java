@@ -161,7 +161,6 @@ public class Robot extends TimedRobot {
   public double coralIntakeMode = -0.1;
   
   private AHRS navx = new AHRS(AHRS.NavXComType.kMXP_SPI);
-
   //MODE
   public String mode = "reset";
   public int alignMode = 0;//0-none 1-left 2-right 3-pushing
@@ -177,117 +176,32 @@ public class Robot extends TimedRobot {
 
   @Override
   public void autonomousPeriodic() {
-    double desiredDistance = 18.5;
+ 
+    //ease forward and ease stop
+    if(clock.get() < .2){
+      if(forward > -.4)
+        forward -= .02;
+      } 
+    else {
+        if(forward < 0)
+          forward += .02;
+    }
 
-    // Parallel execution using Threads
-    Runnable driveTask = () -> {
-        while (true) {
-            double aprilDistance = distanceToApril();
-            
-            // Stop if too close
-            if (aprilDistance < desiredDistance) {
-                m_drive.drive(0, 0, 0, true, getPeriod());
-                break;
-            }
+    m_drive.drive(
+      //constants.kMaxSpeed*MathUtil.applyDeadband(-m_controller.getLeftY(), 0.2),
+      constants.kMaxSpeed*MathUtil.applyDeadband(forward, 0),
 
-            double moveInputAuto = (desiredDistance - aprilDistance) / 50;
+      //constants.kMaxSpeed*MathUtil.applyDeadband(-m_controller.getLeftX(), 0.2),
+      constants.kMaxSpeed*MathUtil.applyDeadband(sideways, 0),
 
-            // Cap driving power
-            if (moveInputAuto < -0.3) moveInputAuto = -0.3;
-            else if (moveInputAuto > 0.0) moveInputAuto = 0.0;
+      //constants.kMaxRotationalSpeed*MathUtil.applyDeadband(-m_controller.getRightX(), 0.2),
+      constants.kMaxRotationalSpeed*MathUtil.applyDeadband(rotation, 0),
 
-            SmartDashboard.putNumber("distancediff", moveInputAuto);
-            SmartDashboard.putNumber("moveinputAuto", moveInputAuto);
+      true,
+      getPeriod()
+    );
 
-            // Drive continuously with updated speed
-            m_drive.drive(
-                constants.kMaxSpeed * MathUtil.applyDeadband(moveInputAuto, 0.05),
-                constants.kMaxSpeed * MathUtil.applyDeadband(-0.3, 0.05),
-                constants.kMaxRotationalSpeed * MathUtil.applyDeadband(0, 0.05),
-                true,
-                getPeriod()
-            );
-
-            try {
-                Thread.sleep(50);  // Sleep briefly to prevent overloading
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
-            }
-        }
-    };
-
-    Runnable elevatorTask = () -> {
-        while (true) {
-            double desiredElevatorPosition = 53.857;
-            double currentElevatorPosition = Math.abs(elevatorLeft.getEncoder().getPosition());
-            double elevatorDiff = currentElevatorPosition - desiredElevatorPosition;
-            double elevatorSpeed = elevatorDiff / 10.0;
-
-            // Cap elevator speed
-            if (elevatorSpeed < -0.7) elevatorSpeed = -0.7;
-            else if (elevatorSpeed > 0.6) elevatorSpeed = 0.6;
-
-            elevatorLeft.set(-elevatorSpeed);
-            elevatorRight.set(elevatorSpeed);
-
-            try {
-                Thread.sleep(50);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
-            }
-        }
-    };
-
-    Runnable coralArmTask = () -> {
-        while (true) {
-            double desiredCoralArmPosition = -16.38093376;
-            double currentCoralArmPosition = coralarm.getEncoder().getPosition();
-            double coralArmDiff = currentCoralArmPosition - desiredCoralArmPosition;
-            double coralArmSpeed = -coralArmDiff / 7.0;
-
-            // Cap coral arm speed
-            if (coralArmSpeed > 0.4) coralArmSpeed = 0.4;
-            else if (coralArmSpeed < -0.4) coralArmSpeed = -0.4;
-
-            coralarm.set(coralArmSpeed);
-
-            try {
-                Thread.sleep(20);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
-            }
-        }
-    };
-
-    Runnable coralIntakeTask = () -> {
-        while (true) {
-            double aprilDistance = distanceToApril();
-            
-            if (aprilDistance < desiredDistance) {
-                coralintake.set(0);
-                break;
-            } else {
-                coralintake.set(0.3);
-            }
-
-            try {
-                Thread.sleep(20);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
-            }
-        }
-    };
-
-    // Start tasks in parallel
-    new Thread(driveTask).start();
-    new Thread(elevatorTask).start();
-    new Thread(coralArmTask).start();
-    new Thread(coralIntakeTask).start();
-}
+  }
 
 
   @Override
