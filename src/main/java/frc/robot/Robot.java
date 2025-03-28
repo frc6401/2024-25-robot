@@ -178,7 +178,7 @@ public class Robot extends TimedRobot {
   public void autonomousPeriodic() {
  
     //ease forward and ease stop
-    if(clock.get() < .2){
+    if(clock.get() < 2){
       if(forward > -.4)
         forward -= .02;
       } 
@@ -189,7 +189,7 @@ public class Robot extends TimedRobot {
 
     m_drive.drive(
       //constants.kMaxSpeed*MathUtil.applyDeadband(-m_controller.getLeftY(), 0.2),
-      constants.kMaxSpeed*MathUtil.applyDeadband(forward, 0),
+      constants.kMaxSpeed*MathUtil.applyDeadband(-forward, 0),
 
       //constants.kMaxSpeed*MathUtil.applyDeadband(-m_controller.getLeftX(), 0.2),
       constants.kMaxSpeed*MathUtil.applyDeadband(sideways, 0),
@@ -307,6 +307,7 @@ public class Robot extends TimedRobot {
         elevatorRight.set(-operator.getY()*.4);
       }
       else {
+
         elevatorLeft.set(operator.getY()*.3);
         elevatorRight.set(-operator.getY()*.3);
       }
@@ -368,10 +369,10 @@ public class Robot extends TimedRobot {
       climberLeft.set(0);
     }
   }*/
-
+    /* 
   double desiredClimberPosition = 0;
   if(operator.getRawAxis(3) < -0.9) {
-    desiredClimberPosition = (climberInit - 40);
+    desiredClimberPosition = (climberInit - 65);
   }
   else {
     desiredClimberPosition = climberInit;
@@ -387,7 +388,7 @@ public class Robot extends TimedRobot {
   else if (climberSpeed < -0.24) {climberSpeed = -0.24;}
   climberLeft.set(climberSpeed);
   climberRight.set(-climberSpeed);
-  } 
+  } */
   
   @Override
   public void disabledInit() {}
