@@ -20,6 +20,7 @@ import edu.wpi.first.math.trajectory.Trajectory;
 import edu.wpi.first.math.trajectory.TrajectoryConfig;
 import edu.wpi.first.math.trajectory.TrajectoryGenerator;
 import edu.wpi.first.math.util.Units;
+import edu.wpi.first.networktables.NetworkTable;
 import edu.wpi.first.networktables.NetworkTableEntry;
 import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.wpilibj.Joystick;
@@ -29,6 +30,10 @@ import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 //import edu.wpi.first.wpilibj.XboxController;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import edu.wpi.first.wpilibj2.command.InstantCommand;
+import edu.wpi.first.wpilibj2.command.ParallelCommandGroup;
+import edu.wpi.first.wpilibj2.command.Command;
+
 
 
 
@@ -53,6 +58,28 @@ public class Robot extends TimedRobot {
     Units.feetToMeters(3.0), // Max velocity in meters/sec
     Units.feetToMeters(3.0)  // Max acceleration in meters/sec^2
   );
+  
+  public double distanceToApril() {
+    NetworkTable table = NetworkTableInstance.getDefault().getTable("limelight");
+    NetworkTableEntry ty = table.getEntry("ty");
+    double targetOffsetAngle_Vertical = ty.getDouble(0.0);
+
+    // how many degrees back is your limelight rotated from perfectly vertical?
+    double limelightMountAngleDegrees = 24;
+
+    // distance from the center of the Limelight lens to the floor
+    double limelightLensHeightInches = 6.5; 
+
+    // distance from the target to the floor
+    double goalHeightInches = 12.25; 
+
+    double angleToGoalDegrees = limelightMountAngleDegrees + targetOffsetAngle_Vertical;
+    double angleToGoalRadians = angleToGoalDegrees * (3.14159 / 180.0);
+
+    //calculate distance
+    double distanceFromLimelightToGoalInches = (goalHeightInches - limelightLensHeightInches) / Math.tan(angleToGoalRadians);
+    return distanceFromLimelightToGoalInches;
+  }
 
   private final Trajectory m_trajectory =
     TrajectoryGenerator.generateTrajectory(
@@ -88,6 +115,8 @@ public class Robot extends TimedRobot {
   private double[] modeOffsets = new double[5];
 
 
+  public double limelightDistanceFromGround = (17.0)/(2.54);
+
   @Override
   public void robotInit() {
     UsbCamera camera1 = CameraServer.startAutomaticCapture(0);
@@ -97,7 +126,15 @@ public class Robot extends TimedRobot {
 
   @Override
   public void robotPeriodic() {
+    SmartDashboard.putNumber("distance from bing bong", distanceToApril());
     //System.out.println(coralarm.getEncoder().getPosition());
+    double tx = LimelightHelpers.getTX("");  // Horizontal offset from crosshair to target in degrees
+     //double ty = LimelightHelpers.getTY("");  // Vertical offset from crosshair to target in degrees
+    double ta = LimelightHelpers.getTA("");  // Target area (0% to 100% of image)
+    boolean tv = LimelightHelpers.getTV("");  //has a target?
+    double dta = 0.0;
+    double dtx = 0.0;
+
 
     m_drive.updateOdometry();
     m_field.setRobotPose(m_drive.getPose());
@@ -136,56 +173,122 @@ public class Robot extends TimedRobot {
     m_field.getObject("trajectory").setTrajectory(m_trajectory);
   }
 
+  public double moveInputAuto = -0.30;
+
   @Override
   public void autonomousPeriodic() {
+    double desiredDistance = 18.5;
 
-    //ease forward and ease stop
-    if(clock.get() < 6){
-      double desiredElevatorPosition = 53.857;
-      double currentElevatorPosition = Math.abs(elevatorLeft.getEncoder().getPosition());
-      double elevatorSpeed = 0;
-      double elevatorDiff = currentElevatorPosition - desiredElevatorPosition;
-      
-      elevatorSpeed = elevatorDiff/10.0;//set power curve
+    // Parallel execution using Threads
+    Runnable driveTask = () -> {
+        while (true) {
+            double aprilDistance = distanceToApril();
+            
+            // Stop if too close
+            if (aprilDistance < desiredDistance) {
+                m_drive.drive(0, 0, 0, true, getPeriod());
+                break;
+            }
 
-      if (elevatorSpeed < -0.7) {elevatorSpeed = -0.7;}//cap out powers
-      else if (elevatorSpeed > 0.6) {elevatorSpeed = 0.6;}//cap out powers
+            double moveInputAuto = (desiredDistance - aprilDistance) / 50;
 
-      elevatorLeft.set(-elevatorSpeed);
-      elevatorRight.set(elevatorSpeed);
+            // Cap driving power
+            if (moveInputAuto < -0.3) moveInputAuto = -0.3;
+            else if (moveInputAuto > 0.0) moveInputAuto = 0.0;
 
-      desiredCoralArmPosition = -16.38093376;
-      double currentCoralArmPosition = coralarm.getEncoder().getPosition();
-      double coralArmSpeed = 0;
-      double coralArmDiff = currentCoralArmPosition - desiredCoralArmPosition;
-      
-      coralArmSpeed = -coralArmDiff/7.0;//set power curve
-  
-      if (coralArmSpeed > .4) {coralArmSpeed = 0.4;}//cap out powers
-      else if (coralArmSpeed < -0.4) {coralArmSpeed = -0.4;}//cap out powers
-      coralarm.set(coralArmSpeed);
+            SmartDashboard.putNumber("distancediff", moveInputAuto);
+            SmartDashboard.putNumber("moveinputAuto", moveInputAuto);
 
+            // Drive continuously with updated speed
+            m_drive.drive(
+                constants.kMaxSpeed * MathUtil.applyDeadband(moveInputAuto, 0.05),
+                constants.kMaxSpeed * MathUtil.applyDeadband(-0.3, 0.05),
+                constants.kMaxRotationalSpeed * MathUtil.applyDeadband(0, 0.05),
+                true,
+                getPeriod()
+            );
 
-    } else {
-      coralintake.set(0.3);
-    }
+            try {
+                Thread.sleep(50);  // Sleep briefly to prevent overloading
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+    };
 
-    //untested code for driving during autonomous. 
-    m_drive.drive(
-      //constants.kMaxSpeed*MathUtil.applyDeadband(-m_controller.getLeftY(), 0.2),
-      constants.kMaxSpeed*MathUtil.applyDeadband(forward, 0),
+    Runnable elevatorTask = () -> {
+        while (true) {
+            double desiredElevatorPosition = 53.857;
+            double currentElevatorPosition = Math.abs(elevatorLeft.getEncoder().getPosition());
+            double elevatorDiff = currentElevatorPosition - desiredElevatorPosition;
+            double elevatorSpeed = elevatorDiff / 10.0;
 
-      //constants.kMaxSpeed*MathUtil.applyDeadband(-m_controller.getLeftX(), 0.2),
-      constants.kMaxSpeed*MathUtil.applyDeadband(sideways, 0),
+            // Cap elevator speed
+            if (elevatorSpeed < -0.7) elevatorSpeed = -0.7;
+            else if (elevatorSpeed > 0.6) elevatorSpeed = 0.6;
 
-      //constants.kMaxRotationalSpeed*MathUtil.applyDeadband(-m_controller.getRightX(), 0.2),
-      constants.kMaxRotationalSpeed*MathUtil.applyDeadband(rotation, 0),
+            elevatorLeft.set(-elevatorSpeed);
+            elevatorRight.set(elevatorSpeed);
 
-      true,
-      getPeriod()
-    );
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+    };
 
-  }
+    Runnable coralArmTask = () -> {
+        while (true) {
+            double desiredCoralArmPosition = -16.38093376;
+            double currentCoralArmPosition = coralarm.getEncoder().getPosition();
+            double coralArmDiff = currentCoralArmPosition - desiredCoralArmPosition;
+            double coralArmSpeed = -coralArmDiff / 7.0;
+
+            // Cap coral arm speed
+            if (coralArmSpeed > 0.4) coralArmSpeed = 0.4;
+            else if (coralArmSpeed < -0.4) coralArmSpeed = -0.4;
+
+            coralarm.set(coralArmSpeed);
+
+            try {
+                Thread.sleep(20);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+    };
+
+    Runnable coralIntakeTask = () -> {
+        while (true) {
+            double aprilDistance = distanceToApril();
+            
+            if (aprilDistance < desiredDistance) {
+                coralintake.set(0);
+                break;
+            } else {
+                coralintake.set(0.3);
+            }
+
+            try {
+                Thread.sleep(20);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+    };
+
+    // Start tasks in parallel
+    new Thread(driveTask).start();
+    new Thread(elevatorTask).start();
+    new Thread(coralArmTask).start();
+    new Thread(coralIntakeTask).start();
+}
+
 
   @Override
   public void teleopInit() {
