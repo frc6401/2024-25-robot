@@ -77,6 +77,9 @@ public class Drivetrain {
         m_frontRight.setDesiredState(swerveModuleStates[1]);
         m_backLeft.setDesiredState(swerveModuleStates[2]);
         m_backRight.setDesiredState(swerveModuleStates[3]);
+        System.out.print(xSpeed);
+        System.out.print(", ");
+        System.out.print(ySpeed); //Temporary speed logging (speed i need this)
     }
 
     public void navReset() {

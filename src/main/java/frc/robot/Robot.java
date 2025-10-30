@@ -120,7 +120,7 @@ public class Robot extends TimedRobot {
   @Override
   public void robotInit() {
     UsbCamera camera1 = CameraServer.startAutomaticCapture(0);
-    UsbCamera camera2 = CameraServer.startAutomaticCapture(1);
+    //UsbCamera camera2 = CameraServer.startAutomaticCapture(1);
     NetworkTableEntry cameraSelection = NetworkTableInstance.getDefault().getTable("").getEntry("CameraSelection");
   }
 
@@ -129,7 +129,7 @@ public class Robot extends TimedRobot {
     SmartDashboard.putNumber("distance from bing bong", distanceToApril());
     //System.out.println(coralarm.getEncoder().getPosition());
     double tx = LimelightHelpers.getTX("");  // Horizontal offset from crosshair to target in degrees
-     //double ty = LimelightHelpers.getTY("");  // Vertical offset from crosshair to target in degrees
+    double ty = LimelightHelpers.getTY("");  // Vertical offset from crosshair to target in degrees
     double ta = LimelightHelpers.getTA("");  // Target area (0% to 100% of image)
     boolean tv = LimelightHelpers.getTV("");  //has a target?
     double dta = 0.0;
@@ -263,7 +263,7 @@ public class Robot extends TimedRobot {
     else if (mode.equals("L2")) {desiredElevatorPosition = elevatorOffSet+23.2141; desiredCoralArmPosition = -13.738119125366211 + modeOffsets[2];;} //low
     else if (mode.equals("L3")) {desiredElevatorPosition = elevatorOffSet+53.857; desiredCoralArmPosition = -16.38093376 + modeOffsets[3];;} //mid
     else if (mode.equals("L4")) {desiredElevatorPosition = elevatorOffSet+89.26568603515625; desiredCoralArmPosition = -11.690532684326172 + modeOffsets[4];;}//high    OLD: 84.103, -10.952
-    else if (mode.equals("intake")) {desiredElevatorPosition = elevatorOffSet+10.42862; desiredCoralArmPosition = -3.957139 + modeOffsets[0];;} //intake
+    else if (mode.equals("intake")) {desiredElevatorPosition = elevatorOffSet+10.333; desiredCoralArmPosition = -3.7857 + modeOffsets[0];;} //intake
     else if (mode.equals("reset")) {desiredElevatorPosition = +0.1; desiredCoralArmPosition = -0.1;}//reset
     //System.out.println(desiredElevatorPosition);
 
@@ -319,7 +319,7 @@ public class Robot extends TimedRobot {
     //0.0 = idle, -0.1=suck
     
     if (leftJoy.getTrigger()) {//in
-      coralintake.set(-0.4);
+      coralintake.set(-0.8);
       coralIntakeMode = -0.1;
     } else if (rightJoy.getTrigger()) {//out
       coralintake.set(0.3);
@@ -328,9 +328,9 @@ public class Robot extends TimedRobot {
       coralintake.set(coralIntakeMode);
     }
 
-    /* 
+   
     //ALGAE INTAKE
-    if (operator.getRawButton(5)) {
+    /*if (operator.getRawButton(5)) {
       rightalgae.set(.5);
       leftalgae.set(-.5);
     } else if (operator.getRawButton(3)) {
@@ -339,12 +339,12 @@ public class Robot extends TimedRobot {
     } else {
       rightalgae.set(0);
       leftalgae.set(0);
-    }*/
+    }
 
-    /*
+    
 
     //ALGAE ARM    negative goes up
-    if (algaeArm.getEncoder().getPosition() <= -2.833331823348999){//if at the top
+    /*if (algaeArm.getEncoder().getPosition() <= -2.833331823348999){//if at the top
       algaeArm.set(-.05);
       
     }
@@ -357,7 +357,6 @@ public class Robot extends TimedRobot {
         algaeArm.set(0);
       }
     }
-  */
   
     //CLIMBER for positional testing only.
     /*if(operator.getRawAxis(3) < -0.9) {
@@ -367,9 +366,10 @@ public class Robot extends TimedRobot {
     else {
       climberRight.set(0);
       climberLeft.set(0);
-    }
-  }*/
-    /* 
+    } */
+  }
+  
+  /* 
   double desiredClimberPosition = 0;
   if(operator.getRawAxis(3) < -0.9) {
     desiredClimberPosition = (climberInit - 65);
